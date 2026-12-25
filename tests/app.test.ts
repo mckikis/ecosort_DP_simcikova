@@ -39,7 +39,7 @@ describe('slovnik', () => {
   it('vsetky kategorie a varianty v slovniku existuju', () => {
     ITEMS.forEach((i) => {
       expect(CATEGORIES as readonly string[]).toContain(normCategory(i.kategoria))
-      if (i.varianta) expect(VARIANTS[i.varianta]).toBeTruthy()
+      if (i.varianta) expect(VARIANTS[i.varianta], `${i.nazov} -> ${i.varianta}`).toBeTruthy()
       i.typy_miest.forEach((t) => expect((pointTypes as Record<string, unknown>)[t]).toBeTruthy())
     })
   })
