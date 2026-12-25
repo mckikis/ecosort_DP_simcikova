@@ -18,8 +18,8 @@ export default defineConfig({
         short_name: 'EcoSort',
         description: 'Rozpoznanie odpadu z fotky, kontrola zalohy a najblizsie zberne miesto',
         lang: 'sk',
-        theme_color: '#1b7a3d',
-        background_color: '#f4faf5',
+        theme_color: '#4E9D3C',
+        background_color: '#4E9D3C',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '.',
@@ -31,8 +31,8 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // wasm pre zxing a vlastny model sa musia dostat do cache, aby appka isla aj offline
-        globPatterns: ['**/*.{js,css,html,png,svg,json,wasm,bin}'],
+        // vlastny model sa musia dostat do cache, aby appka isla aj offline
+        globPatterns: ['**/*.{js,css,html,png,svg,json,wasm,bin,woff2,webp}'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         // vahy baseline modelu a tesseract data sa stahuju z cdn pri prvom pouziti, potom ostanu v cache
         runtimeCaching: [

@@ -3,7 +3,7 @@ import { resolveCategory } from '../src/ai/mapping'
 import { analyze } from '../src/ai/pipeline'
 import { haversineKm, nearestPoints } from '../src/data/geo'
 import { buildReport, parseTruth, toCsv, wilson, type EvalRow } from '../src/eval/evaluation'
-import type { CollectionPoint, ImageClassifier } from '../src/types'
+import { CATEGORIES, type CollectionPoint, type ImageClassifier } from '../src/types'
 import labelMap from '../public/data/labelMappings.json'
 import points from '../public/data/collectionPoints.json'
 
@@ -33,8 +33,7 @@ describe('mapping', () => {
     expect(resolveCategory([{ label: 'xyz', confidence: 0.9 }], {}, true).category).toBe('NEZNAME')
   })
   it('vsetky hodnoty mapovania su platne kategorie', () => {
-    const valid = ['PLAST', 'PAPIER', 'SKLO', 'BIO', 'BATERIA', 'ZIAROVKA', 'ELEKTROODPAD', 'TEXTIL', 'LIEKY', 'VELKOOBJEMOVY']
-    Object.values(labelMap).forEach((v) => expect(valid).toContain(v))
+    Object.values(labelMap).forEach((v) => expect(CATEGORIES as readonly string[]).toContain(v))
   })
 })
 
@@ -47,39 +46,15 @@ describe('pipeline', () => {
     classify: async () => [{ label, confidence: 0.9 }]
   })
   const canvas = {} as HTMLCanvasElement
-  const data = { labelMap, depositEans: { '8588001234567': 'Test fľaša' } }
+  const data = { labelMap }
 
-  it('plast so zalohovanym ean -> PLAST_ZALOHOVANE', async () => {
-    const o = await analyze(canvas, fakeClf('water bottle'), data, { readEan: async () => '8588001234567', now: () => 0 })
-    expect(o.category).toBe('PLAST_ZALOHOVANE')
-    expect(o.deposit?.eligible).toBe(true)
-  })
-  it('plast s neznamym ean -> PLAST', async () => {
-    const o = await analyze(canvas, fakeClf('water bottle'), data, { readEan: async () => '4006381333931', now: () => 0 })
-    expect(o.category).toBe('PLAST')
-    expect(o.deposit?.eligible).toBe(false)
-  })
-  it('plast bez ciaroveho kodu -> PLAST, bez padu', async () => {
-    const o = await analyze(canvas, fakeClf('water bottle'), data, {
-      readEan: async () => {
-        throw new Error('zlyhalo')
-      },
-      now: () => 0
-    })
+  it('plast -> PLAST', async () => {
+    const o = await analyze(canvas, fakeClf('water bottle'), data, { now: () => 0 })
     expect(o.category).toBe('PLAST')
   })
-  it('ine kategorie nehladaju ean', async () => {
-    let called = false
-    const o = await analyze(canvas, fakeClf('banana'), data, {
-      readEan: async () => {
-        called = true
-        return null
-      },
-      now: () => 0
-    })
+  it('bio odpad -> BIO', async () => {
+    const o = await analyze(canvas, fakeClf('banana'), data, { now: () => 0 })
     expect(o.category).toBe('BIO')
-    expect(called).toBe(false)
-    expect(o.deposit).toBeNull()
   })
 })
 
@@ -111,7 +86,7 @@ describe('geo', () => {
 
 describe('evaluacia', () => {
   const row = (file: string, truth: string, predicted: string, label = 'x'): EvalRow => ({
-    file, truth, predicted, label, confidence: 0.5, classifier: 't', ean: '', timeMs: 10
+    file, truth, predicted, label, confidence: 0.5, classifier: 't', timeMs: 10
   })
   it('parseTruth', () => {
     expect(parseTruth('PLAST__01.jpg')).toBe('PLAST')

@@ -3,15 +3,22 @@
 export const CATEGORIES = [
   'PLAST',
   'PLAST_ZALOHOVANE',
+  'KOV',
+  'NAPOJOVY_KARTON',
   'PAPIER',
   'SKLO',
   'BIO',
+  'ZMESOVY',
   'BATERIA',
   'ZIAROVKA',
   'ELEKTROODPAD',
   'TEXTIL',
   'LIEKY',
+  'NEBEZPECNY',
+  'JEDLY_OLEJ',
   'VELKOOBJEMOVY',
+  'STAVEBNY',
+  'OPATOVNE',
   'NEZNAME'
 ] as const
 
@@ -51,27 +58,32 @@ export interface Prediction {
 export interface ImageClassifier {
   id: string
   name: string
-  // true ak labely uz su nase kategorie (vlastny model), false ak treba mapovanie (imagenet)
+  // true ak labely uz su nase triedy/kategorie (vlastny model), false ak treba mapovanie (imagenet)
   returnsCategories: boolean
   load(): Promise<void>
   classify(source: HTMLCanvasElement): Promise<Prediction[]>
 }
 
-export interface DepositInfo {
-  eligible: boolean
-  ean: string | null
-  productName?: string
-  depositEur: number
-  // true ak zalohu potvrdil pouzivatel rucne (symbol Z so sipkami)
-  manual: boolean
+// trieda z public/data/triedy.json (nazov priecinka s fotkami -> kategoria)
+export interface ClassInfo {
+  kategoria: string
+  nazov: string
+  fotiek?: number
+  stav?: string
 }
 
 export interface Outcome {
   category: WasteCategory
   topLabel: string
+  // slovensky nazov na zobrazenie (napr. "PET fľaša")
+  displayName: string
+  // id triedy vlastneho modelu (napr. pet_flasa), prazdne pri baseline
+  classId: string
   confidence: number
   predictions: Prediction[]
   classifierId: string
-  deposit: DepositInfo | null
   timeMs: number
 }
+
+// kde je scan v databaze zdielanych fotiek
+export type ScanStatus = 'bez_hodnotenia' | 'spravne' | 'nespravne' | 'nerozpoznane'

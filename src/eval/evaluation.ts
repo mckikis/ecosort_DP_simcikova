@@ -8,7 +8,6 @@ export interface EvalRow {
   label: string
   confidence: number
   classifier: string
-  ean: string
   timeMs: number
 }
 
@@ -118,9 +117,9 @@ export function buildReport(rows: EvalRow[]): Report {
 const q = (s: string) => '"' + s.replace(/"/g, '""') + '"'
 
 export function toCsv(rows: EvalRow[]): string {
-  const head = 'file,truth,predicted,label,confidence,classifier,ean,time_ms,correct'
+  const head = 'file,truth,predicted,label,confidence,classifier,time_ms,correct'
   const lines = rows.map((r) =>
-    [q(r.file), r.truth, r.predicted, q(r.label), r.confidence.toFixed(3), r.classifier, r.ean, r.timeMs, isCorrect(r)].join(',')
+    [q(r.file), r.truth, r.predicted, q(r.label), r.confidence.toFixed(3), r.classifier, r.timeMs, isCorrect(r)].join(',')
   )
   return [head, ...lines].join('\n')
 }

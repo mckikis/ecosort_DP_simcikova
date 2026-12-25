@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
-import type { CollectionPoint, ImageClassifier } from '../types'
-import type { LabelMap } from '../ai/mapping'
+import type { ImageClassifier } from '../types'
+import type { ClassMap, LabelMap } from '../ai/mapping'
+import type { ClassInfo } from '../types'
 import { availableClassifiers } from '../ai/classifiers'
-import { db } from './db'
+import type { Item, PointTypeInfo, Variant } from './dictionary'
 
 export interface AppData {
   labelMap: LabelMap
-  points: CollectionPoint[]
-  depositEans: Record<string, string>
+  labelSk: Record<string, string>
+  classMap: ClassMap
+  items: Item[]
+  variants: Record<string, Variant>
+  pointTypes: Record<string, PointTypeInfo>
   classifiers: ImageClassifier[]
-  reloadEans: () => Promise<void>
 }
 
 const base = import.meta.env.BASE_URL
@@ -20,7 +23,7 @@ async function getJson<T>(name: string): Promise<T> {
   return r.json() as Promise<T>
 }
 
-// nacita staticke data (json) + vlastne ean z indexeddb + dostupne klasifikatory
+// nacita staticke data (json) + dostupne klasifikatory
 export function useAppData(): { data: AppData | null; error: string | null } {
   const [data, setData] = useState<AppData | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -29,25 +32,17 @@ export function useAppData(): { data: AppData | null; error: string | null } {
     let cancelled = false
     ;(async () => {
       try {
-        const [labelMap, points, eans, classifiers] = await Promise.all([
+        const [labelMap, labelSk, classMap, items, variants, pointTypes, classifiers] = await Promise.all([
           getJson<LabelMap>('labelMappings.json'),
-          getJson<CollectionPoint[]>('collectionPoints.json'),
-          getJson<Record<string, string>>('depositBarcodes.json'),
+          getJson<Record<string, string>>('labelSk.json'),
+          getJson<Record<string, ClassInfo>>('triedy.json'),
+          getJson<Item[]>('polozky.json'),
+          getJson<Record<string, Variant>>('varianty.json'),
+          getJson<Record<string, PointTypeInfo>>('typy_zbernych_miest.json'),
           availableClassifiers()
         ])
-        const merge = async () => {
-          const user = await db.userEans.toArray().catch(() => [])
-          const all = { ...eans }
-          user.forEach((u) => (all[u.ean] = u.note || 'Moja fľaša'))
-          return all
-        }
-        const depositEans = await merge()
         if (cancelled) return
-        const reloadEans = async () => {
-          const fresh = await merge()
-          setData((d) => (d ? { ...d, depositEans: fresh } : d))
-        }
-        setData({ labelMap, points, depositEans, classifiers, reloadEans })
+        setData({ labelMap, labelSk, classMap, items, variants, pointTypes, classifiers })
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e))
       }

@@ -31,7 +31,6 @@ export default function EvalView({ data, clfIndex }: { data: AppData; clfIndex: 
           label: o.topLabel,
           confidence: o.confidence,
           classifier: o.classifierId,
-          ean: o.deposit?.ean ?? '',
           timeMs: o.timeMs
         })
       } catch (e) {
@@ -42,7 +41,6 @@ export default function EvalView({ data, clfIndex }: { data: AppData; clfIndex: 
           label: friendlyError(e),
           confidence: 0,
           classifier: classifier.id,
-          ean: '',
           timeMs: 0
         })
       }
@@ -168,7 +166,7 @@ export default function EvalView({ data, clfIndex }: { data: AppData; clfIndex: 
               <tr>
                 <th>Súbor</th>
                 <th>Pravda</th>
-                <th>Appka</th>
+                <th>Model</th>
               </tr>
             </thead>
             <tbody>
