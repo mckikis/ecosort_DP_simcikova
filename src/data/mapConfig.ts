@@ -1,6 +1,6 @@
 // google moja mapa (my maps) so zbernymi miestami
 // id mapy = cast za "mid=" v odkaze na zdielanu mapu (staci id, zvysok odkazu sa odreze)
-const DEFAULT_MID = '1qzY84r1Tkb9DpEYRefDG1KGE48HI-G0&ehbc=2E312F" width="640" height="480"'
+const DEFAULT_MID = '1qzY84r1Tkb9DpEYRefDG1KGE48HI-G0'
 
 function cleanMid(v: string | undefined): string {
   const s = (v ?? '').trim().replace(/^.*mid=/, '')

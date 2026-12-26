@@ -203,7 +203,7 @@ export default function ScanView({
           {error && <p className="err">Chyba: {error}</p>}
         </div>
         <div className="panel">
-          <h3>Vyhľadaj podľa názvu</h3>
+          <h3>Vyhľadať podľa názvu</h3>
           <SearchPanel data={data} loc={loc} />
         </div>
       </div>

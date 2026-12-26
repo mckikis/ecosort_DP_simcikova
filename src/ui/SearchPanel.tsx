@@ -46,7 +46,7 @@ export default function SearchPanel({
           ref={inputRef}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Vyhľadaj odpad podľa názvu (napr. servítka)"
+          placeholder="Vyhľadať odpad podľa názvu (napr. servítka)"
           enterKeyHint="search"
         />
         {q && (
