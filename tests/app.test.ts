@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { resolveCategory } from '../src/ai/mapping'
 import { analyze } from '../src/ai/pipeline'
+import { fusePredictions } from '../src/ai/ensemble'
 import { parseSymbols, SYMBOLS } from '../src/ai/symbols'
 import { itemForClass, norm, searchItems, type Item, type Variant } from '../src/lib/dictionary'
 import { mapPlaceNames, verdictFromCategory, verdictFromItem, verdictFromOption } from '../src/lib/verdict'
@@ -174,5 +175,37 @@ describe('navody', () => {
       expect(g.no.length).toBeGreaterThan(0)
       g.mapTypes.forEach((t) => expect((pointTypes as Record<string, unknown>)[t], g.id + ' ' + t).toBeTruthy())
     })
+  })
+})
+
+describe('spojeny model (vlastny + imagenet)', () => {
+  const cm = classes as never
+  const fuse = (c: { label: string; confidence: number }[], i: { label: string; confidence: number }[]) => fusePredictions(c, i, cm, labelMap)
+  it('ked sa oba zhodnu, vyhra ich kategoria a label je trieda vlastneho modelu', () => {
+    const p = fuse([{ label: 'pet_flasa', confidence: 0.8 }, { label: 'plastova_miska', confidence: 0.1 }], [{ label: 'water bottle', confidence: 0.7 }])
+    expect(p[0].label).toBe('pet_flasa')
+    const r = resolveCategory(p, labelMap, true, undefined, cm, labelSk)
+    expect(r.category).toBe('PLAST')
+    expect(r.name).toBe('PET fľaša')
+  })
+  it('imagenet pomoze, ked si je vlastny model neisty alebo nepozna predmet', () => {
+    const p = fuse([{ label: 'mys', confidence: 0.5 }], [{ label: 'banana', confidence: 0.9 }])
+    const r = resolveCategory(p, labelMap, true, undefined, cm, labelSk)
+    expect(r.category).toBe('BIO')
+    expect(r.name).toBe('banán')
+  })
+  it('vlastny model vyhra, ked je jasny a imagenet nevie nic mapovat', () => {
+    const p = fuse([{ label: 'konzerva', confidence: 0.9 }], [{ label: 'web site', confidence: 0.9 }])
+    expect(resolveCategory(p, labelMap, true, undefined, cm, labelSk).category).toBe('KOV')
+    expect(p[0].confidence).toBeCloseTo(1, 5)
+  })
+  it('istoty kategorii dava dokopy 1', () => {
+    const p = fuse([{ label: 'pet_flasa', confidence: 0.5 }, { label: 'noviny', confidence: 0.3 }], [{ label: 'beer bottle', confidence: 0.6 }])
+    expect(p.reduce((s, x) => s + x.confidence, 0)).toBeCloseTo(1, 5)
+  })
+  it('bez platnych predikcii nic nevrati a vysledok je NEZNAME', () => {
+    const p = fuse([{ label: 'neexistuje', confidence: 0.9 }], [{ label: 'web site', confidence: 0.9 }])
+    expect(p).toEqual([])
+    expect(resolveCategory(p, labelMap, true, undefined, cm, labelSk).category).toBe('NEZNAME')
   })
 })

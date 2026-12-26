@@ -66,14 +66,10 @@ function HistoryRow({ h, onDelete }: { h: HistoryItem; onDelete: (id: number) =>
 
 export default function InfoView({
   data,
-  clfIndex,
-  setClfIndex,
   loc,
   setLoc
 }: {
   data: AppData
-  clfIndex: number
-  setClfIndex: (i: number) => void
   loc: UserLocation
   setLoc: (l: UserLocation) => void
 }) {
@@ -120,13 +116,10 @@ export default function InfoView({
     <div>
       <div className="panel">
         <h2 className="section-title">Model</h2>
-        {data.classifiers.map((c, i) => (
-          <label key={c.id} className="radio">
-            <input type="radio" name="clf" checked={i === Math.min(clfIndex, data.classifiers.length - 1)} onChange={() => setClfIndex(i)} />
-            {c.name}
-          </label>
-        ))}
-        {data.classifiers.length === 1 && <p className="muted small">Vlastný model zatiaľ nie je dostupný.</p>}
+        <p>
+          <b>{data.classifiers[0].name}</b>
+        </p>
+        <p className="muted small">{data.classifiers[0].description}</p>
       </div>
 
       <div className="panel">
@@ -220,7 +213,7 @@ export default function InfoView({
       <div className="panel">
         <details className="acc">
           <summary>Test presnosti rozpoznávania</summary>
-          <EvalView data={data} clfIndex={clfIndex} />
+          <EvalView data={data} />
         </details>
       </div>
     </div>

@@ -38,7 +38,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [info, setInfo] = useState(false)
   // index vybraneho klasifikatora (0 = vlastny model ak existuje, inak baseline)
-  const [clfIndex, setClfIndex] = useState(0)
+  // appka pouziva prvy klasifikator zo zoznamu (spojeny model, ak je vlastny model dostupny)
+  const clfIndex = 0
   const [loc, setLoc] = useState<UserLocation>(getSavedLocation)
   const [pendingFile, setPendingFile] = useState<File | null>(null)
   const { data, error } = useAppData()
@@ -92,7 +93,7 @@ export default function App() {
       <main className="content">
         {error && <p className="panel err">Chyba pri načítaní dát: {error}</p>}
         {!data && !error && <p className="panel">Načítavam…</p>}
-        {data && info && <InfoView data={data} clfIndex={clfIndex} setClfIndex={setClfIndex} loc={loc} setLoc={setLoc} />}
+        {data && info && <InfoView data={data} loc={loc} setLoc={setLoc} />}
         {data && !info && tab === 'home' && (
           <HomeView
             onPickFile={(f) => {

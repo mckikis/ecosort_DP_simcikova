@@ -1,4 +1,6 @@
 import type { ImageClassifier, Prediction } from '../types'
+import { fusePredictions } from './ensemble'
+import type { ClassMap, LabelMap } from './mapping'
 
 const baseUrl = import.meta.env.BASE_URL
 
@@ -6,6 +8,7 @@ const baseUrl = import.meta.env.BASE_URL
 export class MobileNetClassifier implements ImageClassifier {
   id = 'mobilenet'
   name = 'MobileNetV2 (predtrénovaný, ImageNet)'
+  description = 'Zatiaľ beží len predtrénovaný model MobileNetV2 (ImageNet). Vlastný model ešte nie je pripojený.'
   returnsCategories = false
   private model: import('@tensorflow-models/mobilenet').MobileNet | null = null
 
@@ -20,10 +23,14 @@ export class MobileNetClassifier implements ImageClassifier {
     )
   }
 
-  async classify(source: HTMLCanvasElement): Promise<Prediction[]> {
+  async classifyTop(source: HTMLCanvasElement, k: number): Promise<Prediction[]> {
     await this.load()
-    const res = await this.model!.classify(source, 5)
+    const res = await this.model!.classify(source, k)
     return res.map((r) => ({ label: r.className, confidence: r.probability }))
+  }
+
+  classify(source: HTMLCanvasElement): Promise<Prediction[]> {
+    return this.classifyTop(source, 5)
   }
 }
 
@@ -56,7 +63,7 @@ export class CustomClassifier implements ImageClassifier {
     this.model = await tf.loadLayersModel(`${baseUrl}models/ecosort/model.json`)
   }
 
-  async classify(source: HTMLCanvasElement): Promise<Prediction[]> {
+  async classifyTop(source: HTMLCanvasElement, k: number): Promise<Prediction[]> {
     await this.load()
     const tf = await import('@tensorflow/tfjs')
     const probs = tf.tidy(() => {
@@ -69,13 +76,52 @@ export class CustomClassifier implements ImageClassifier {
     return arr
       .map((p, i) => ({ label: this.labels[i] ?? String(i), confidence: p }))
       .sort((a, b) => b.confidence - a.confidence)
-      .slice(0, 5)
+      .slice(0, k)
+  }
+
+  classify(source: HTMLCanvasElement): Promise<Prediction[]> {
+    return this.classifyTop(source, 5)
   }
 }
 
-export async function availableClassifiers(): Promise<ImageClassifier[]> {
-  const list: ImageClassifier[] = []
-  if (await CustomClassifier.isAvailable()) list.push(new CustomClassifier())
-  list.push(new MobileNetClassifier())
-  return list
+// 3) spojeny model: pouzivatel vidi jeden model, vnutri bezia oba (vlastny + imagenet) a vysledky sa zvazia
+// (vahy v ai/ensemble.ts). ak by sa jeden z nich nepodarilo nacitat, pouzije sa druhy.
+export class EnsembleClassifier implements ImageClassifier {
+  id = 'ecosort'
+  name = 'EcoSort model'
+  description =
+    'Spája vlastný model (MobileNetV2 dotrénovaný na fotkách odpadu) a predtrénovaný MobileNetV2 (ImageNet). Obe rozpoznania sa vyhodnotia spolu.'
+  returnsCategories = true
+  private failed = new Set<string>()
+
+  constructor(
+    private custom: CustomClassifier,
+    private imagenet: MobileNetClassifier,
+    private classMap: ClassMap,
+    private labelMap: LabelMap
+  ) {}
+
+  async load() {
+    await Promise.all([this.custom.load().catch(() => this.failed.add('custom')), this.imagenet.load().catch(() => this.failed.add('imagenet'))])
+    if (this.failed.size === 2) throw new Error('nepodarilo sa nacitat ziadny model')
+  }
+
+  async classify(source: HTMLCanvasElement): Promise<Prediction[]> {
+    await this.load()
+    // postupne, nie naraz: obe siete bezia na rovnakom webgl kontexte
+    const c = this.failed.has('custom') ? [] : await this.custom.classifyTop(source, 10)
+    const i = this.failed.has('imagenet') ? [] : await this.imagenet.classifyTop(source, 10)
+    return fusePredictions(c, i, this.classMap, this.labelMap)
+  }
+}
+
+// zoznam klasifikatorov: prvy je ten, ktory appka pouziva (spojeny model, ak existuje vlastny),
+// dalsie sa pouzivaju len v tabe "Test presnosti" na porovnanie
+export async function availableClassifiers(labelMap: LabelMap, classMap: ClassMap): Promise<ImageClassifier[]> {
+  const imagenet = new MobileNetClassifier()
+  if (await CustomClassifier.isAvailable()) {
+    const custom = new CustomClassifier()
+    return [new EnsembleClassifier(custom, imagenet, classMap, labelMap), custom, imagenet]
+  }
+  return [imagenet]
 }

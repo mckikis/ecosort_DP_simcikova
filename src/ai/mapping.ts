@@ -50,7 +50,7 @@ export function resolveCategory(
       }
       const up = raw.toUpperCase()
       if (isCategory(up)) return { category: up, label: p.label, confidence: p.confidence, classId: '', name: '' }
-      continue
+      // spojeny model (vlastny + imagenet) vracia aj imagenet labely, tie sa nizsie hladaju v mapovani
     }
     for (const part of labelParts(p.label)) {
       const cat = map[part]

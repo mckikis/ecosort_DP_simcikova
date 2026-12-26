@@ -58,6 +58,8 @@ export interface Prediction {
 export interface ImageClassifier {
   id: string
   name: string
+  // kratky popis pre pouzivatela (volitelny)
+  description?: string
   // true ak labely uz su nase triedy/kategorie (vlastny model), false ak treba mapovanie (imagenet)
   returnsCategories: boolean
   load(): Promise<void>

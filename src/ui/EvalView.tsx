@@ -6,11 +6,13 @@ import { friendlyError } from '../lib/errors'
 import { buildReport, isCorrect, num2, parseTruth, pct, toCsv, type EvalRow, type Report } from '../eval/evaluation'
 
 // test presnosti: vyber viac fotiek s nazvom TRIEDA__nieco.jpg, appka ich spracuje a vypocita metriky
-export default function EvalView({ data, clfIndex }: { data: AppData; clfIndex: number }) {
+export default function EvalView({ data }: { data: AppData }) {
   const [rows, setRows] = useState<EvalRow[]>([])
   const [progress, setProgress] = useState<string | null>(null)
   const [report, setReport] = useState<Report | null>(null)
-  const classifier = data.classifiers[Math.min(clfIndex, data.classifiers.length - 1)]
+  // v tomto teste sa daju porovnat vsetky modely zvlast (hodi sa do diplomovky)
+  const [clfSel, setClfSel] = useState(0)
+  const classifier = data.classifiers[Math.min(clfSel, data.classifiers.length - 1)]
 
   async function run(files: FileList | null) {
     if (!files || files.length === 0) return
@@ -74,7 +76,16 @@ export default function EvalView({ data, clfIndex }: { data: AppData; clfIndex: 
     <div>
       <div className="card">
         <h2>Test presnosti</h2>
-        <p className="muted">Model: {classifier.name}</p>
+        <label className="muted">
+          Model na test:{' '}
+          <select className="select" value={clfSel} disabled={!!progress} onChange={(e) => setClfSel(Number(e.target.value))}>
+            {data.classifiers.map((c, i) => (
+              <option key={c.id} value={i}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <p>
           Vyber viac fotiek naraz. Názov súboru musí mať tvar <code>TRIEDA__nieco.jpg</code>, napr. <code>PLAST__01.jpg</code>,{' '}
           <code>PAPIER__12.jpg</code>.

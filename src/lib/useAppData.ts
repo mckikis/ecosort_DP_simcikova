@@ -32,15 +32,16 @@ export function useAppData(): { data: AppData | null; error: string | null } {
     let cancelled = false
     ;(async () => {
       try {
-        const [labelMap, labelSk, classMap, items, variants, pointTypes, classifiers] = await Promise.all([
+        const [labelMap, labelSk, classMap, items, variants, pointTypes] = await Promise.all([
           getJson<LabelMap>('labelMappings.json'),
           getJson<Record<string, string>>('labelSk.json'),
           getJson<Record<string, ClassInfo>>('triedy.json'),
           getJson<Item[]>('polozky.json'),
           getJson<Record<string, Variant>>('varianty.json'),
-          getJson<Record<string, PointTypeInfo>>('typy_zbernych_miest.json'),
-          availableClassifiers()
+          getJson<Record<string, PointTypeInfo>>('typy_zbernych_miest.json')
         ])
+        // spojeny model potrebuje mapovania (trieda -> kategoria, imagenet label -> kategoria)
+        const classifiers = await availableClassifiers(labelMap, classMap)
         if (cancelled) return
         setData({ labelMap, labelSk, classMap, items, variants, pointTypes, classifiers })
       } catch (e) {
