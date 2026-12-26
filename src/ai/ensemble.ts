@@ -68,8 +68,9 @@ export function fusePredictions(
     const cv = c.votes.get(cat)
     const iv = i.votes.get(cat)
     const score = (wCustom * (cv?.mass ?? 0) + wImagenet * (iv?.mass ?? 0)) / denom
-    // trieda vlastneho modelu ma prednost, ak si je v nej aspon trochu isty (nazov a kategoria su presnejsie)
-    const label = cv && cv.best >= 0.1 ? cv.label : iv ? iv.label : (cv as Vote).label
+    // nazov predmetu: label toho modelu, ktory si je vo svojej odpovedi isteji (vlastny model pozna len nase triedy,
+    // imagenet vie pomenovat aj predmety mimo nich, napr. notebook, ktory vlastny model zamiena za prehravac)
+    const label = cv && (!iv || cv.best >= iv.best) ? cv.label : (iv as Vote).label
     out.push({ label, confidence: score })
   }
   return out.sort((a, b) => b.confidence - a.confidence)

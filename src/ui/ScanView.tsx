@@ -85,7 +85,7 @@ export default function ScanView({
       setOcr(null)
       setShowUnknown(false)
       try {
-        setBusy('Analyzujem obrázok…')
+        setBusy('Analyzujem obrázok… Prvýkrát to môže trvať dlhšie.')
         const canvas = await fileToCanvas(file)
         const outcome = await analyze(canvas, classifier, data)
         const unknown = outcome.category === 'NEZNAME'
@@ -199,7 +199,12 @@ export default function ScanView({
               <Icon name="gallery" size={20} /> Z galérie
             </button>
           </div>
-          {busy && <p className="busy">{busy}</p>}
+          {busy && (
+            <p className="busy" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>{busy}</span>
+            </p>
+          )}
           {error && <p className="err">Chyba: {error}</p>}
         </div>
         <div className="panel">
@@ -259,7 +264,12 @@ export default function ScanView({
               <button className="btn small ghost" disabled={!!busy} onClick={() => void onOcr()}>
                 Prečítať text z obalu (OCR)
               </button>
-              {busy && <p className="busy">{busy}</p>}
+              {busy && (
+            <p className="busy" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>{busy}</span>
+            </p>
+          )}
               {ocr && <pre className="ocr">{ocr}</pre>}
             </div>
           )}

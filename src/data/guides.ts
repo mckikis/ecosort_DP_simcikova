@@ -353,7 +353,7 @@ export const GUIDES: Guide[] = [
     color: '#7d858c',
     symbols: [],
     yes: [
-      'hygienické potreby: plienky, vatové tyčinky, tampóny, vložky, vlhčené utierky',
+      'hygienické potreby: plienky, vatové tyčinky, vlhčené utierky',
       'cigaretové ohorky, žuvačka, prach z vysávača, kuchynská špongia',
       'keramika, porcelán, keramický hrnček, zrkadlo',
       'mastný alebo znečistený papier, termopapier (účtenky), zalaminovaný a povoskovaný papier',
@@ -397,7 +397,6 @@ export const GUIDES: Guide[] = [
       'ortuťový teplomer'
     ],
     no: [
-      'lieky do záchoda, drezu alebo bežného koša',
       'náplasti a obväzy – tie idú do zmesového odpadu'
     ],
     details: [

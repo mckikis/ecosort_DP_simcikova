@@ -199,6 +199,17 @@ describe('spojeny model (vlastny + imagenet)', () => {
     expect(resolveCategory(p, labelMap, true, undefined, cm, labelSk).category).toBe('KOV')
     expect(p[0].confidence).toBeCloseTo(1, 5)
   })
+  it('notebook: imagenet pomenuje predmet, ktory vlastny model zamenil za prehravac', () => {
+    const p = fuse([{ label: 'prehravac', confidence: 0.55 }], [{ label: 'laptop, laptop computer', confidence: 0.85 }])
+    const r = resolveCategory(p, labelMap, true, undefined, cm, labelSk)
+    expect(r.category).toBe('ELEKTROODPAD')
+    expect(r.name).toBe('notebook')
+  })
+  it('imagenet notebook je pocitac, nie papier', () => {
+    const r = resolveCategory([{ label: 'notebook, notebook computer', confidence: 0.9 }], labelMap, false, undefined, {}, labelSk)
+    expect(r.category).toBe('ELEKTROODPAD')
+    expect(r.name).toBe('notebook')
+  })
   it('istoty kategorii dava dokopy 1', () => {
     const p = fuse([{ label: 'pet_flasa', confidence: 0.5 }, { label: 'noviny', confidence: 0.3 }], [{ label: 'beer bottle', confidence: 0.6 }])
     expect(p.reduce((s, x) => s + x.confidence, 0)).toBeCloseTo(1, 5)
