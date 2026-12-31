@@ -41,7 +41,7 @@ export function useAppData(): { data: AppData | null; error: string | null } {
           getJson<Record<string, PointTypeInfo>>('typy_zbernych_miest.json')
         ])
         // spojeny model potrebuje mapovania (trieda -> kategoria, imagenet label -> kategoria)
-        const classifiers = await availableClassifiers(labelMap, classMap)
+        const classifiers = await availableClassifiers(labelMap, classMap, items)
         if (cancelled) return
         setData({ labelMap, labelSk, classMap, items, variants, pointTypes, classifiers })
       } catch (e) {

@@ -86,6 +86,12 @@ export function itemForClass(items: Item[], classId: string): Item | undefined {
   return items.find((i) => i.trieda === classId)
 }
 
+// polozka podla id (napr. P001), ak existuje
+export function itemById(items: Item[], id: string | undefined): Item | undefined {
+  if (!id) return undefined
+  return items.find((i) => i.id === id)
+}
+
 export function itemCategory(it: Item): WasteCategory {
   return normCategory(it.kategoria)
 }

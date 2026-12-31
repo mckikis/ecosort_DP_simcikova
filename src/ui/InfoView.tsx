@@ -67,11 +67,15 @@ function HistoryRow({ h, onDelete }: { h: HistoryItem; onDelete: (id: number) =>
 export default function InfoView({
   data,
   loc,
-  setLoc
+  setLoc,
+  clfIndex,
+  setClfIndex
 }: {
   data: AppData
   loc: UserLocation
   setLoc: (l: UserLocation) => void
+  clfIndex: number
+  setClfIndex: (i: number) => void
 }) {
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [share, setShare] = useState(getShareEnabled())
@@ -116,10 +120,26 @@ export default function InfoView({
     <div>
       <div className="panel">
         <h2 className="section-title">Model</h2>
-        <p>
-          <b>{data.classifiers[0].name}</b>
-        </p>
-        <p className="muted small">{data.classifiers[0].description}</p>
+        <select
+          className="input select"
+          aria-label="Model na rozpoznávanie"
+          value={Math.min(clfIndex, data.classifiers.length - 1)}
+          onChange={(e) => setClfIndex(Number(e.target.value))}
+        >
+          {data.classifiers.map((c, i) => (
+            <option key={c.id} value={i}>
+              {c.name}
+              {i === 0 ? ' (predvolený)' : ''}
+            </option>
+          ))}
+        </select>
+        {Math.min(clfIndex, data.classifiers.length - 1) === 0 && data.classifiers[0].id.startsWith('gemini') && (
+          <p className="muted small">
+            Pri AI modeli sa fotka na rozpoznanie odošle službe Google Gemini (bezplatná verzia, Google ju môže použiť na zlepšovanie
+            svojich služieb). Ak to nechceš, vyber model, ktorý beží priamo v telefóne.
+          </p>
+        )}
+        <p className="muted small">{data.classifiers[Math.min(clfIndex, data.classifiers.length - 1)].description}</p>
       </div>
 
       <div className="panel">

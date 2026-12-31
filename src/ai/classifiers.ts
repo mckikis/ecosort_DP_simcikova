@@ -1,6 +1,8 @@
 import type { ImageClassifier, Prediction } from '../types'
 import { fusePredictions } from './ensemble'
 import type { ClassMap, LabelMap } from './mapping'
+import type { Item } from '../lib/dictionary'
+import { AiClassifier } from './aiClassifier'
 
 const baseUrl = import.meta.env.BASE_URL
 
@@ -115,13 +117,21 @@ export class EnsembleClassifier implements ImageClassifier {
   }
 }
 
-// zoznam klasifikatorov: prvy je ten, ktory appka pouziva (spojeny model, ak existuje vlastny),
-// dalsie sa pouzivaju len v tabe "Test presnosti" na porovnanie
-export async function availableClassifiers(labelMap: LabelMap, classMap: ClassMap): Promise<ImageClassifier[]> {
+// zoznam klasifikatorov: prvy je predvoleny (AI model, ak je zapnuty), potom model v telefone
+// (spojeny EcoSort model, vlastny model, ImageNet). ak vlastny model chyba, lokalny je len ImageNet.
+// AI pri zlyhani (limit, offline) pada na prvy lokalny model.
+export const USE_AI_DEFAULT = true
+
+export async function availableClassifiers(
+  labelMap: LabelMap,
+  classMap: ClassMap,
+  items: Item[] = []
+): Promise<ImageClassifier[]> {
   const imagenet = new MobileNetClassifier()
+  const local: ImageClassifier[] = [imagenet]
   if (await CustomClassifier.isAvailable()) {
     const custom = new CustomClassifier()
-    return [new EnsembleClassifier(custom, imagenet, classMap, labelMap), custom, imagenet]
+    local.splice(0, 1, new EnsembleClassifier(custom, imagenet, classMap, labelMap), custom, imagenet)
   }
-  return [imagenet]
+  return USE_AI_DEFAULT ? [new AiClassifier(items, local[0]), ...local] : local
 }

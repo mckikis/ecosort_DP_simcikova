@@ -25,11 +25,14 @@ export async function analyze(
   const predictions = await classifier.classify(canvas)
   const r = resolveCategory(predictions, data.labelMap, classifier.returnsCategories, undefined, data.classMap, data.labelSk)
 
+  // nazov a polozku moze dodat sam model (AI), inak sa berie z tried / prekladu
+  const used = predictions.find((p) => p.label === r.label)
   return {
     category: r.category,
     topLabel: r.label,
-    displayName: r.name || CATEGORY_INFO[r.category].name,
+    displayName: used?.name || r.name || CATEGORY_INFO[r.category].name,
     classId: r.classId,
+    itemId: used?.itemId,
     confidence: r.confidence,
     predictions,
     classifierId: classifier.id,

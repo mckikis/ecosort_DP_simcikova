@@ -52,6 +52,7 @@ export function setShareEnabled(on: boolean) {
 }
 
 interface Cloud {
+  sb: import('@supabase/supabase-js').SupabaseClient
   uid: string
   bucket: ReturnType<import('@supabase/supabase-js').SupabaseClient['storage']['from']>
 }
@@ -73,7 +74,7 @@ async function getCloud(): Promise<Cloud | null> {
           if (error || !data.user) throw error ?? new Error('prihlasenie zlyhalo')
           uid = data.user.id
         }
-        return { uid, bucket: sb.storage.from(BUCKET) }
+        return { sb, uid, bucket: sb.storage.from(BUCKET) }
       } catch {
         cloudPromise = null
         return null
@@ -162,4 +163,14 @@ export async function removeScanPhoto(path: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+// zavola supabase edge function (anonymna relacia sa posiela automaticky); null = nedostupne
+export async function callFunction<T>(name: string, body: unknown): Promise<T> {
+  if (!cloudAvailable) throw new Error('cloud nie je nastaveny')
+  const c = await getCloud()
+  if (!c) throw new Error('cloud nie je dostupny')
+  const { data, error } = await c.sb.functions.invoke(name, { body: body as Record<string, unknown> })
+  if (error) throw error
+  return data as T
 }

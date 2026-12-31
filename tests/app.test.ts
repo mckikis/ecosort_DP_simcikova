@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { resolveCategory } from '../src/ai/mapping'
 import { analyze } from '../src/ai/pipeline'
 import { fusePredictions } from '../src/ai/ensemble'
+import { AiClassifier, replyToPredictions, type AiReply } from '../src/ai/aiClassifier'
 import { parseSymbols, SYMBOLS } from '../src/ai/symbols'
-import { itemForClass, norm, searchItems, type Item, type Variant } from '../src/lib/dictionary'
+import { itemById, itemForClass, norm, searchItems, type Item, type Variant } from '../src/lib/dictionary'
 import { mapPlaceNames, verdictFromCategory, verdictFromItem, verdictFromOption } from '../src/lib/verdict'
 import { CATEGORY_INFO, normCategory } from '../src/categories'
 import { CATEGORIES, type ImageClassifier } from '../src/types'
@@ -95,7 +96,7 @@ describe('vlastny model: triedy -> kategoria', () => {
 
 describe('pipeline s triedami', () => {
   const fake = (label: string): ImageClassifier => ({ id: 'c', name: 'c', returnsCategories: true, load: async () => undefined, classify: async () => [{ label, confidence: 0.9 }] })
-  const canvas = {} as HTMLCanvasElement
+  const canvas = { width: 10, height: 10, toDataURL: () => 'data:image/jpeg;base64,AAAA' } as unknown as HTMLCanvasElement
   const data = { labelMap, classMap: classes as never, labelSk }
   it('plechovka od napoja je kov', async () => {
     const o = await analyze(canvas, fake('plechovka_napoj'), data, { now: () => 0 })
@@ -218,5 +219,59 @@ describe('spojeny model (vlastny + imagenet)', () => {
     const p = fuse([{ label: 'neexistuje', confidence: 0.9 }], [{ label: 'web site', confidence: 0.9 }])
     expect(p).toEqual([])
     expect(resolveCategory(p, labelMap, true, undefined, cm, labelSk).category).toBe('NEZNAME')
+  })
+})
+
+describe('AI model (gemini)', () => {
+  const its = items as unknown as Item[]
+  const canvas = { width: 10, height: 10, toDataURL: () => 'data:image/jpeg;base64,AAAA' } as unknown as HTMLCanvasElement
+  const local: ImageClassifier = {
+    id: 'ecosort',
+    name: 'lokalny',
+    returnsCategories: true,
+    async load() {},
+    async classify() {
+      return [{ label: 'SKLO', confidence: 0.7 }]
+    }
+  }
+  const ok = (r: AiReply) => async () => r
+
+  it('polozka zo slovnika urcuje kategoriu a nazov', async () => {
+    const it0 = its.find((i) => i.kategoria === 'BATERIA')!
+    const clf = new AiClassifier(its, local, ok({ nazov: 'autobatéria', polozka_id: it0.id, kategoria: 'ZMESOVY', istota: 0.9 }) as never)
+    const o = await analyze(canvas, clf, { labelMap, classMap: classes as never, labelSk })
+    expect(o.category).toBe('BATERIA')
+    expect(o.displayName).toBe('autobatéria')
+    expect(o.itemId).toBe(it0.id)
+    expect(itemById(its, o.itemId)?.id).toBe(it0.id)
+    expect(o.classifierId).toBe('gemini')
+  })
+
+  it('bez polozky sa berie kategoria od AI a volny nazov', () => {
+    const p = replyToPredictions({ nazov: 'servítka', polozka_id: null, kategoria: 'papier', istota: 0.8 }, its)
+    expect(p[0]).toMatchObject({ label: 'PAPIER', name: 'servítka', confidence: 0.8 })
+  })
+
+  it('neplatna kategoria alebo id nerozbije nic', () => {
+    const p = replyToPredictions({ nazov: '', polozka_id: 'XXX', kategoria: 'nieco', istota: 7 }, its)
+    expect(p[0].label).toBe('NEZNAME')
+    expect(p[0].confidence).toBe(1)
+    expect(p[0].itemId).toBeUndefined()
+  })
+
+  it('pri zlyhani AI pouzije lokalny model a zapise to do id', async () => {
+    const clf = new AiClassifier(its, local, (async () => {
+      throw new Error('429')
+    }) as never)
+    const o = await analyze(canvas, clf, { labelMap, classMap: classes as never, labelSk })
+    expect(o.category).toBe('SKLO')
+    expect(o.classifierId).toBe('gemini-zlyhalo+ecosort')
+  })
+
+  it('bez zalozneho modelu sa chyba prenesie', async () => {
+    const clf = new AiClassifier(its, undefined, (async () => {
+      throw new Error('offline')
+    }) as never)
+    await expect(clf.classify(canvas)).rejects.toThrow('offline')
   })
 })

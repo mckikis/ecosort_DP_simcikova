@@ -42,6 +42,10 @@ export default function Onboarding({ onFinish }: { onFinish: (share: boolean) =>
         ))}
       </div>
 
+      <p className="onb-note">
+        Fotku na rozpoznanie spracuje AI služba Google Gemini (bezplatná verzia). Model v telefóne môžeš zvoliť v Info.
+      </p>
+
       {cloudConfigured && (
         <label className="onb-share">
           <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />

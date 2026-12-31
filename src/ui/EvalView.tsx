@@ -12,7 +12,9 @@ export default function EvalView({ data }: { data: AppData }) {
   const [report, setReport] = useState<Report | null>(null)
   // v tomto teste sa daju porovnat vsetky modely zvlast (hodi sa do diplomovky)
   const [clfSel, setClfSel] = useState(0)
-  const classifier = data.classifiers[Math.min(clfSel, data.classifiers.length - 1)]
+  // AI model sa v hromadnom teste nepouziva (limit volani), porovnanie AI vs vlastny model je v NAVODE
+  const testable = data.classifiers.filter((c) => c.evaluable !== false)
+  const classifier = testable[Math.min(clfSel, testable.length - 1)]
 
   async function run(files: FileList | null) {
     if (!files || files.length === 0) return
@@ -79,7 +81,7 @@ export default function EvalView({ data }: { data: AppData }) {
         <label className="muted">
           Model na test:{' '}
           <select className="select" value={clfSel} disabled={!!progress} onChange={(e) => setClfSel(Number(e.target.value))}>
-            {data.classifiers.map((c, i) => (
+            {testable.map((c, i) => (
               <option key={c.id} value={i}>
                 {c.name}
               </option>

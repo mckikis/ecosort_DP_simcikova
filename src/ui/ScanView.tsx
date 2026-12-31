@@ -7,7 +7,7 @@ import { fileToCanvas } from '../lib/image'
 import { readText } from '../ai/ocr'
 import { db } from '../lib/db'
 import { friendlyError } from '../lib/errors'
-import { itemForClass, type Item } from '../lib/dictionary'
+import { itemById, itemForClass, type Item } from '../lib/dictionary'
 import { saveScan, setScanStatus } from '../lib/scans'
 import { verdictFromCategory, verdictFromItem, verdictFromOption, type Verdict } from '../lib/verdict'
 import type { UserLocation } from '../lib/location'
@@ -115,7 +115,7 @@ export default function ScanView({
           preview,
           canvas,
           full,
-          item: itemForClass(data.items, outcome.classId),
+          item: itemById(data.items, outcome.itemId) ?? itemForClass(data.items, outcome.classId),
           symbol: null,
           symbolState: eligible ? 'searching' : 'none',
           variantIdx: null,

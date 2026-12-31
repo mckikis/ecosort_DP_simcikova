@@ -52,6 +52,10 @@ export interface PointWithDistance extends CollectionPoint {
 export interface Prediction {
   label: string
   confidence: number
+  // slovensky nazov predmetu (napr. "servitka"), vyplna ho AI model
+  name?: string
+  // id polozky zo slovnika (polozky.json), ak ju AI model vedela priradit
+  itemId?: string
 }
 
 // jeden klasifikator = jeden sposob ako z obrazka dostat zoznam predikcii
@@ -60,6 +64,8 @@ export interface ImageClassifier {
   name: string
   // kratky popis pre pouzivatela (volitelny)
   description?: string
+  // false = model sa nema pouzit v hromadnom teste presnosti (napr. AI kvoli limitu volani)
+  evaluable?: boolean
   // true ak labely uz su nase triedy/kategorie (vlastny model), false ak treba mapovanie (imagenet)
   returnsCategories: boolean
   load(): Promise<void>
@@ -81,6 +87,8 @@ export interface Outcome {
   displayName: string
   // id triedy vlastneho modelu (napr. pet_flasa), prazdne pri baseline
   classId: string
+  // id polozky zo slovnika, ak ju urcil AI model
+  itemId?: string
   confidence: number
   predictions: Prediction[]
   classifierId: string
